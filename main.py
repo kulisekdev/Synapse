@@ -143,6 +143,9 @@ async def on_message(message: discord.Message):
                 url=message.author.avatar.url
             )
             await bot.get_channel(channel_id_configuration["level_up_channel"]).send(embed=levelup_embed)
+            result = updateVar(collection=UsersCollection, _id=userID, operation="set", var_name="xp", value=0)
+            if result and result.get("error"):
+                await sendErr(result["msg"])
 
         if user["CanReceiveXP"]:
             result = updateVar(
