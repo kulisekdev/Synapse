@@ -5,7 +5,6 @@ import os
 import traceback
 import json
 import requests
-import time
 from flask import render_template, Flask
 from pymongo import MongoClient
 from dotenv import load_dotenv
@@ -25,6 +24,14 @@ SynapseCollections = DBClient["Synapse"]
 UsersCollection = SynapseCollections["users"]
 DocasneNicks = SynapseCollections["DocasneNicks"]
 
+#? load bot configuration
+configuration = get_config("config.toml")
+
+general_configuration = configuration["general"]
+channel_id_configuration = configuration["channels"]
+roles_configuration = configuration["roles"]
+
+
 # Web server
 
 @WebServer.route("/")
@@ -43,8 +50,7 @@ WebServerThread = threading.Thread(target=runWebServer, daemon=True)
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # WEB SERVER ENDS HERE
 
-#? load bot configuration
-configuration = get_config("config.toml")
+
 
 if configuration.get("error") is True:
     WebhookData = {
@@ -63,8 +69,7 @@ if configuration.get("error") is True:
         exit(1)
     exit(1)
 
-general_configuration = configuration["general"]
-channel_id_configuration = configuration["channels"]
+
 
 bot = commands.Bot(
     command_prefix="!",
@@ -78,9 +83,6 @@ async def on_message(message: discord.Message):
 
     if message.author.bot:
         return
-
-    if "musor" in message.content:
-        return await message.channel.send("https://c.tenor.com/dPIc4uRgPLcAAAAd/tenor.gif")
 
     if "@everyone" in message.content and not general_configuration["allow_everyone_mention"]:
         if message.author.id == bot.owner_id:
@@ -98,33 +100,30 @@ async def on_message(message: discord.Message):
         if result and result.get("error"):
             await sendErr(result.get("msg"))
 
-    for unwantedlink in general_configuration["unwanted_links"]:
-        if unwantedlink in message.content:
+    for unwantedtext in general_configuration["unwanted_text"]:
+        if unwantedtext in message.content:
             await message.delete()
             break
         
-    level_roles = {
-        "ten": {"id": 1502276813089673466, "lvl": 10},
-        "twenty": {"id": 1502276813089673466, "lvl": 20},
-        "thirty": {"id": 1502276813089673466, "lvl": 30},
-        "fourty": {"id": 1502276813089673466, "lvl": 40},
-        "fifty": {"id": 1502276813089673466, "lvl": 50},
-    }
 
-    roles = []
+
+    user_roles = []
+    config_roles = json.loads(roles_configuration["level_roles"])
     for role in message.author.roles:
-        roles.append(role.id)
-
-
-    for role in level_roles.values():
-
-        if role["id"] in roles:
-            continue
-
-        if user["xp"] > role["lvl"]:
-            await message.author.add_roles(message.guild.get_role(role["id"]))
+        user_roles.append(role.id)
 
     if user:
+        
+        for role in config_roles:
+            if role["id"] in user_roles:
+                continue
+            if user["level"] > role["requiredlvl"]:
+                required = await message.author.guild.get_role(int(role["id"]))
+                if not required:
+                    return await sendErr(f"Role the bot tried to add doesn't exist. initial one.")
+                await message.author.roles.append(required)
+                continue
+
         if user["xp"] > 200:
             levelup_embed = discord.Embed(
                 title="**Level UP!**",
@@ -351,14 +350,7 @@ async def purge(i:discord.Interaction, amount: int):
     else:
         await i.response.send_message("you lack permissions!")
 
-@bot.command()
-async def flashdance(ctx: Context):
-    if not ctx.author.voice:
-        return await ctx.reply("You have to be in a voice channel!")
-    vc = await ctx.author.voice.channel.connect()
-    vc.play(FFmpegPCMAudio("flashbangdance.mp3"))
-    await sleep(9)
-    await ctx.voice_client.disconnect()
+
 
 async def sendErr(message: str = None):
     guild_id = 1345844941397557270

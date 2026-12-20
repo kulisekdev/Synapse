@@ -1,0 +1,9 @@
+services:
+    discordbot:
+      build: .
+      container_name: discordbot
+      restart: unless-stopped
+      volumes:
+        - ./config.toml:/app/config.toml:ro
+      enviroment:
+        TZ: Europe/Prague
