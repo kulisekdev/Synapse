@@ -13,7 +13,6 @@ import random
 from asyncio import sleep
 from Functions.db import updateVar, AddUser, DelUser
 from Functions.config import set_config, get_config
-from discord.ext.commands import Context
 load_dotenv()
 
 WebServer = Flask(import_name=__name__, template_folder="Pages")
@@ -29,11 +28,10 @@ configuration = get_config("config.toml")
 
 general_configuration = configuration["general"]
 channel_id_configuration = configuration["channels"]
-roles_configuration = configuration["roles"]
+
 
 
 # Web server
-
 @WebServer.route("/")
 def index():
     try:
@@ -104,27 +102,10 @@ async def on_message(message: discord.Message):
         if unwantedtext in message.content:
             await message.delete()
             break
-        
-
-
-    user_roles = []
-    config_roles = json.loads(roles_configuration["level_roles"])
-    for role in message.author.roles:
-        user_roles.append(role.id)
 
     if user:
-        
-        for role in config_roles:
-            if role["id"] in user_roles:
-                continue
-            if user["level"] > role["requiredlvl"]:
-                required = await message.author.guild.get_role(int(role["id"]))
-                if not required:
-                    return await sendErr(f"Role the bot tried to add doesn't exist. initial one.")
-                await message.author.roles.append(required)
-                continue
 
-        if user["xp"] > 200:
+        if user["xp"] > 100:
             levelup_embed = discord.Embed(
                 title="**Level UP!**",
                 description=f"{message.author.mention}, has leveled up to level {UsersCollection.find_one({'_id': message.author.id})['level']}",
@@ -392,37 +373,6 @@ async def ban(i:discord.Interaction, user: discord.Member, reason: str = None):
     ban_embed.add_field(name="Reason", value=reason, inline=False)
     ban_embed.set_thumbnail(url=user.display_avatar.url)
     return await user.guild.get_channel(channel_id_configuration["moderation_channel"]).send(embed=ban_embed)
-
-
-@bot.tree.command(name="tempnick", description="set a temporary nickname for an user")
-async def docasnenicks(i: discord.Interaction, user:discord.Member, nick: str):
-    user_entry = UsersCollection.find_one({"_id": user.id})
-    tempnick_entry = DocasneNicks.find_one({"_id": user.id})
-    if user_entry:
-        if not tempnick_entry:
-            DocasneNicks.insert_one({
-                "_id": user.id,
-                "appliedby": i.user.id,
-                "nickname": nick,
-                "time": 600
-            })
-            try:
-                await user.edit(nick=nick)
-            except PermissionError:
-                await sendCMDErr(f"I don't have the permissions to edit <@{user.id}>'s username in this guild! Command used by: {i.user.mention}, Owner: <@{bot.owner_id}>")
-            return await i.response.send_message(f"the user <@{user.id}> will have the nickname '**{nick}**' for 10 mins!")
-        else:
-            return await i.response.send_message("This user already has a temporary nickname!")
-    else:
-        return await i.response.send_message("Try again you weren't in my database of users but now you should be")
-
-@tasks.loop(seconds=10)
-async def nickttimeloop():
-    for entry in DocasneNicks.find():
-        if entry["time"] < 0:
-            await bot.get_guild(general_configuration["guild_id"]).get_member(entry["_id"]).edit(nick=None)
-            DocasneNicks.delete_one({"_id": entry["_id"]})
-        DocasneNicks.update_one({"_id": entry["_id"]}, {"$inc": {"time": -10}})
 
 @bot.tree.command(name="nicktimer", description="check your tempnick timer of expiry")
 async def nick_timer(i:discord.Interaction):
