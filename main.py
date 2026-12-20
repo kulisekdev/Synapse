@@ -353,7 +353,6 @@ async def purge(i:discord.Interaction, amount: int):
 
 
 async def sendErr(message: str = None):
-    guild_id = 1345844941397557270
     err_embed = discord.Embed(
         title="⚠️ Error",
         description=(f"**{message}**"),
@@ -364,7 +363,6 @@ async def sendErr(message: str = None):
     await bot.get_guild(general_configuration["guild_id"]).get_channel(channel_id_configuration["error_channel"]).send(embed=err_embed)
 
 async def sendCMDErr(message: str = None):
-    guild_id = 1345844941397557270
     err_embed = discord.Embed(
         title="⚠️ Error",
         description=(f"**{message}**"),

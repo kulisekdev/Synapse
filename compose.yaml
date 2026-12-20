@@ -5,5 +5,5 @@ services:
       restart: unless-stopped
       volumes:
         - ./config.toml:/app/config.toml:ro
-      enviroment:
+      environment:
         TZ: Europe/Prague
