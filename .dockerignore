@@ -1,0 +1,11 @@
+*
+!requirements.txt
+!main.py
+!config.toml
+!favicon.ico
+!Functions/
+!Functions/*.py
+!Pages/
+!Pages/index.html
+**/__pycache__/
+**/.env*

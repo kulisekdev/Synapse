@@ -1,0 +1,9 @@
+services:
+  synapse:
+    build: .
+    init: true
+    env_file: .env
+    volumes:
+      - ./config.toml:/app/config.toml:ro
+    ports:
+      - "127.0.0.1:1111:1111"
