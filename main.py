@@ -157,7 +157,6 @@ async def on_ready():
         print("starting web server")
         WebServerThread.start()    
     print("Bot is ready!")
-    await nickttimeloop.start()
 
 
 
