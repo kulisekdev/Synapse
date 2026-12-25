@@ -9,3 +9,4 @@
 !Pages/index.html
 **/__pycache__/
 **/.env*
+!update.sh
